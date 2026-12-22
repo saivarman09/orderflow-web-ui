@@ -9,12 +9,12 @@ COPY index.html vite.config.js ./
 COPY src/ src/
 RUN npm run build
 
-# ---- Stage 2: tiny non-root web server serving the built files ----
-FROM nginxinc/nginx-unprivileged:stable-alpine
-USER root
-# Pull in the latest security fixes for OS packages
-RUN apk upgrade --no-cache
-USER 101
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# ---- Stage 2: tiny non-root web server (Alpine's own nginx package) ----
+FROM alpine:3.24
+# Install nginx and apply all pending security fixes for OS packages
+RUN apk add --no-cache nginx && apk upgrade --no-cache
+COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist /usr/share/nginx/html
+USER nginx
 EXPOSE 8080
+CMD ["nginx", "-e", "/dev/stderr", "-g", "daemon off;"]
